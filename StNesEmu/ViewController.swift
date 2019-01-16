@@ -7,6 +7,7 @@
 //
 
 import Cocoa
+import GameController
 
 class ViewController: NSViewController {
     @IBOutlet weak var screenView: NSImageView!
@@ -21,6 +22,16 @@ class ViewController: NSViewController {
         super.viewDidLoad()
         
         // Do any additional setup after loading the view.
+        let controllers = GCController.controllers()
+        if controllers.count == 0 {
+            print("No controller found...")
+        }
+        else {
+            for controller in controllers {
+                print("controller: \(controller)")
+            }
+        }
+        
         if let nesView = screenView, let fpsView = fpsTextView {
             nes = Nes(renderer: CanvasRenderer(nesView: nesView, fpsView: fpsView), gameInputController: GameInputController())
         }

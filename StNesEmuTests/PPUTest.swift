@@ -42,7 +42,7 @@ class PPUTest: XCTestCase {
         let dma = DMA(ram: wRam, ppu: ppu)
         self.dma = dma
         
-        let cpubus = CPU_BUS(ram: wRam, programROM: cartridge.programROM, ppu: ppu, dma: dma)
+        let cpubus = CPU_BUS(ram: wRam, programROM: cartridge.programROM, ppu: ppu, dma: dma, keyPad: KeyPad())
         cpu = CPU(bus: cpubus, interrupts: interrupts)
         cpu?.reset()
     }

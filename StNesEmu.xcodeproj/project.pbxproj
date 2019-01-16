@@ -15,6 +15,7 @@
 		D80DE5A021AEF04C00200DF2 /* nestest.png in Resources */ = {isa = PBXBuildFile; fileRef = D80DE59F21AEF04C00200DF2 /* nestest.png */; };
 		D80DE5A221AEF05E00200DF2 /* sample01.png in Resources */ = {isa = PBXBuildFile; fileRef = D80DE5A121AEF05E00200DF2 /* sample01.png */; };
 		D845FC6F21914F42001347CA /* PPU_BUS.swift in Sources */ = {isa = PBXBuildFile; fileRef = D845FC6E21914F42001347CA /* PPU_BUS.swift */; };
+		D85928A321D3714C009EFDD1 /* GameController.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D85928A221D3714C009EFDD1 /* GameController.framework */; };
 		D8764A5321A7A59F00E918EA /* PPU.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8764A5221A7A59F00E918EA /* PPU.swift */; };
 		D8764A5521A7A5A700E918EA /* DMA.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8764A5421A7A5A700E918EA /* DMA.swift */; };
 		D8764A5721A7A66000E918EA /* Palette.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8764A5621A7A66000E918EA /* Palette.swift */; };
@@ -84,6 +85,7 @@
 		D80DE59F21AEF04C00200DF2 /* nestest.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = nestest.png; sourceTree = "<group>"; };
 		D80DE5A121AEF05E00200DF2 /* sample01.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = sample01.png; sourceTree = "<group>"; };
 		D845FC6E21914F42001347CA /* PPU_BUS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PPU_BUS.swift; sourceTree = "<group>"; };
+		D85928A221D3714C009EFDD1 /* GameController.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = GameController.framework; path = System/Library/Frameworks/GameController.framework; sourceTree = SDKROOT; };
 		D8764A5221A7A59F00E918EA /* PPU.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PPU.swift; sourceTree = "<group>"; };
 		D8764A5421A7A5A700E918EA /* DMA.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DMA.swift; sourceTree = "<group>"; };
 		D8764A5621A7A66000E918EA /* Palette.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Palette.swift; sourceTree = "<group>"; };
@@ -138,6 +140,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				D85928A321D3714C009EFDD1 /* GameController.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -188,6 +191,14 @@
 				D80DE59F21AEF04C00200DF2 /* nestest.png */,
 			);
 			path = Capture;
+			sourceTree = "<group>";
+		};
+		D85928A121D3714C009EFDD1 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				D85928A221D3714C009EFDD1 /* GameController.framework */,
+			);
+			name = Frameworks;
 			sourceTree = "<group>";
 		};
 		D8764A5121A7A58900E918EA /* PPU */ = {
@@ -247,6 +258,7 @@
 				D8C734DC218959D600DE637C /* StNesEmuTests */,
 				D8C734E7218959D600DE637C /* StNesEmuUITests */,
 				D8C734C8218959D100DE637C /* Products */,
+				D85928A121D3714C009EFDD1 /* Frameworks */,
 			);
 			sourceTree = "<group>";
 		};

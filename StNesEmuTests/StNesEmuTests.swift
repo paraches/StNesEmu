@@ -36,7 +36,7 @@ class StNesEmuTests: XCTestCase {
         
         let wRam = RAM(memory: [UInt8](repeating: 0x1A, count: 0x2000))
         let dma = DMA(ram: wRam, ppu: ppu)
-        let cpubus = CPU_BUS(ram: wRam, programROM: RAM(memory: [UInt8](repeating: 0x1A, count: 0x8000)), ppu: ppu, dma: dma)
+        let cpubus = CPU_BUS(ram: wRam, programROM: RAM(memory: [UInt8](repeating: 0x1A, count: 0x8000)), ppu: ppu, dma: dma, keyPad: KeyPad())
         cpu = CPU(bus: cpubus, interrupts: interrupts)
         cpu?.reset()
     }
