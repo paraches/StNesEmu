@@ -115,7 +115,7 @@ class PPU: NSObject {
     
     var tileY: Byte {
         get {
-            return Byte(line / 8) + scrollTileY
+            return Byte(line / 8) - 1 + scrollTileY
         }
     }
     
@@ -153,7 +153,7 @@ class PPU: NSObject {
     
     func hasSpriteHit() -> Bool {
         let y: Byte = spriteRAM.read(0)
-        return (y == line) && isBackgroundEnable && isSpriteEnable
+        return (y == line - 8) && isBackgroundEnable && isSpriteEnable
     }
     
     func setVBlank() {
@@ -193,8 +193,8 @@ class PPU: NSObject {
             
             //
             //  each 8 line, prepare 1 row of tile data (background tile)
-            //
-            if line <= 241 && (line - 1) % 8 == 0 && scrollY <= 240 {
+            //  8, 16, ... 240  ttl 30 row
+            if line <= 240 && line % 8 == 0 && scrollY <= 240 {
                 buildBackground()
             }
             

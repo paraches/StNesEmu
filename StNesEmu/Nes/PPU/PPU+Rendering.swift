@@ -19,11 +19,19 @@ extension PPU {
     }
 
     func buildBackground() {
+        //  clampedTileY is tile's Y axis in each Name Table
+        //  if tileY is 16, clampedTileY is 16 and it is in nameTable0 ($2000)
+        //  if tileY is 46, clampedTileY is 16 and it is in nameTable2 ($2800)
         let clampedTileY = tileY % 30
+        //  TableIdOffset is tableID Y offset.
+        //  if tileY is 16, it is 0 and tileY select nameTable0 ($2000)
+        //  if tileY is 46, it is 2 and tileY select nameTable2 ($2800)
         let tableIdOffset = ((tileY / 30) % 2) != 0 ? 2 : 0
         for x: Byte in 0..<33 {
             let tileX = x + scrollTileX
             let clampedTileX = tileX % 32
+            //  nameTableId is id in 4 nameTables (0: $2000, 1: $2400, 2: $2800, 3: $2C00)
+            //  it is calc from tableIdOffset from tileY (0 or 2) and tileX (0 or 1)
             let nameTableId = Word((tileX / 32) % 2) + Word(tableIdOffset)
             let offsetAddrByNameTable = nameTableId * 0x400
             let tile = buildTile(tileX: clampedTileX, tileY: clampedTileY, offset: offsetAddrByNameTable)
@@ -75,7 +83,7 @@ extension PPU {
     
     func mirrorDownSpriteAddr(_ addr: Word) -> Word {
         if !config.isHorizontalMirror { return addr }
-        if (addr >= 0x0400 && addr < 0x0800 || addr >= 0x0C00) {
+        if ((addr >= 0x0400 && addr < 0x0800) || addr >= 0x0C00) {
             return addr - 0x0400
         }
         return addr
