@@ -13,10 +13,10 @@ class PPU: NSObject {
         let isHorizontalMirror: Bool
     }
     
-    typealias Sprite = [[UInt8]]
+    typealias Sprite = [UInt8]
     
     struct SpriteWithAttribute {
-        let sprite: Sprite
+        var sprite: Sprite
         let x: Byte
         let y: Byte
         let attr: Byte
@@ -34,6 +34,7 @@ class PPU: NSObject {
         let palette: Palette.PaletteRAM
         let background: [Tile]?
         let sprites: [SpriteWithAttribute]?
+        let spriteEnabled: [Bool]
     }
     
     let SPRITE_NUMBER = 0x0100
@@ -51,6 +52,7 @@ class PPU: NSObject {
     var spriteRAM = RAM(memory: [Byte](repeating: 0xFF, count: 0x0100))
     var background: [Tile] = [Tile]()
     var sprites = [SpriteWithAttribute]()
+    var spriteEnabled = [Bool](repeating: false, count: 64)
     var palette = Palette()
     var scrollX: Byte = 0
     var scrollY: Byte = 0
@@ -136,6 +138,12 @@ class PPU: NSObject {
         self.interrupts = interrupts
         self.config = config
         
+        for _ in 0..<SPRITE_NUMBER / 4 {
+            let sprite = [Byte](repeating: 0x00, count: 64)
+            let spriteWithAttribute = SpriteWithAttribute(sprite: sprite, x: 0xFF, y: 0xFF, attr: 0xFF, spriteId: 0xFF)
+            sprites.append(spriteWithAttribute)
+        }
+        
         super.init()
     }
     
@@ -177,6 +185,9 @@ class PPU: NSObject {
         if line == 0 {
             background.removeAll()
             sprites.removeAll()
+//            for i in 0..<64 {
+//                spriteEnabled[i] = false
+//            }
             buildSprites()
         }
         
@@ -218,7 +229,8 @@ class PPU: NSObject {
                 interrupts.deassertNMI()
                 return RenderingData(palette: getPalette(),
                                      background: isBackgroundEnable ? background : nil,
-                                     sprites: isSpriteEnable ? sprites : nil)
+                                     sprites: isSpriteEnable ? sprites : nil,
+                                     spriteEnabled: spriteEnabled)
             }
         }
         

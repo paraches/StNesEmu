@@ -39,7 +39,7 @@ class CanvasRenderer: NSObject {
         let backgroundIndex = tileY * 32 + tileX
         if backgroundIndex < background.count {
             let sprite = background[backgroundIndex].sprite
-            return !((sprite[y % 8][x % 8] % 4) == 0)
+            return !((sprite[(y % 8) * 8 + (x % 8)] % 4) == 0)
         }
         else {
             return true
@@ -54,7 +54,7 @@ class CanvasRenderer: NSObject {
         }
         
         if let sprites = data.sprites {
-            renderSprites(sprites, data.palette)
+            renderSprites(sprites, data.spriteEnabled, data.palette)
         }
         
         if let image = ImageBitmapCreator.imageFromRGBA32Bitmap(pixels: imageData, width: 256, height: 240) {
@@ -76,9 +76,11 @@ class CanvasRenderer: NSObject {
         }
     }
     
-    func renderSprites(_ sprites: [PPU.SpriteWithAttribute], _ palette: Palette.PaletteRAM) {
-        for sprite in sprites {
-            renderSprite(sprite, palette)
+    func renderSprites(_ sprites: [PPU.SpriteWithAttribute], _ spriteEnabled: [Bool],  _ palette: Palette.PaletteRAM) {
+        for (i, sprite) in sprites.enumerated() {
+//            if spriteEnabled[i] {
+                renderSprite(sprite, palette)
+//            }
         }
     }
     
@@ -88,7 +90,7 @@ class CanvasRenderer: NSObject {
         
         for i in 0..<8 {
             for j in 0..<8 {
-                let paletteIndex = Int(tile.paletteId) * 4 + Int(tile.sprite[i][j])
+                let paletteIndex = Int(tile.paletteId) * 4 + Int(tile.sprite[i * 8 + j])
                 let colorId = Int(palette[paletteIndex])
                 if colorId >= Colors.Table.count { continue }
                 let color = Colors.Table[colorId]
@@ -116,8 +118,8 @@ class CanvasRenderer: NSObject {
                 if isLowPriority && self.shouldPixelHide(x, y) || !(0 <= y && y < 240) {
                     continue
                 }
-                if sprite.sprite[i][j] != 0 {
-                    let colorId = Int(palette[Int(paletteId) * 4 + Int(sprite.sprite[i][j]) + 0x10])
+                if sprite.sprite[i * 8 + j] != 0 {
+                    let colorId = Int(palette[Int(paletteId) * 4 + Int(sprite.sprite[i * 8 + j]) + 0x10])
                     let color = Colors.Table[colorId]
                     let index = (x + (y * 256))
                     if index < imageData.count {
