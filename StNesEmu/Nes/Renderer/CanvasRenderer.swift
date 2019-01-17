@@ -54,7 +54,7 @@ class CanvasRenderer: NSObject {
         }
         
         if let sprites = data.sprites {
-            renderSprites(sprites, data.spriteEnabled, data.palette)
+            renderSprites(sprites, data.palette)
         }
         
         if let image = ImageBitmapCreator.imageFromRGBA32Bitmap(pixels: imageData, width: 256, height: 240) {
@@ -76,11 +76,12 @@ class CanvasRenderer: NSObject {
         }
     }
     
-    func renderSprites(_ sprites: [PPU.SpriteWithAttribute], _ spriteEnabled: [Bool],  _ palette: Palette.PaletteRAM) {
-        for (i, sprite) in sprites.enumerated() {
-//            if spriteEnabled[i] {
-                renderSprite(sprite, palette)
-//            }
+    func renderSprites(_ sprites: [PPU.SpriteWithAttribute],  _ palette: Palette.PaletteRAM) {
+        for sprite in sprites {
+            if Int(sprite.y) - 8 < 0 || Int(sprite.y) - 8 >= 240 {
+                continue
+            }
+            renderSprite(sprite, palette)
         }
     }
     

@@ -39,33 +39,49 @@ extension PPU {
         }
     }
 
+    //
+    //  To change value of SpriteWithAttribute, access property using sprites[index].property
+    //  let swa = sprites[index]
+    //  swa.x = 10
+    //  above 2 line can NOT change value of property x
+    //  it must be written as following
+    //  sprites[index].x = 10
+    //
     func buildSprites() {
         for i in stride(from: 0, to: SPRITE_NUMBER - 1, by: 4) {
             let spriteIndex = i / 4
             let y: Byte = spriteRAM.read(Word(i))
+            sprites[spriteIndex].y = y
             if Int(y) - 8 < 0 || Int(y) - 8 >= 240 {
-                spriteEnabled[spriteIndex] = false
                 continue
             }
             let spriteID: Byte = spriteRAM.read(Word(i + 1))
             let attr: Byte = spriteRAM.read(Word(i + 2))
             let x: Byte = spriteRAM.read(Word(i + 3))
-//            updateSprite(spriteWithAttribute: sprites[spriteIndex], spriteID: spriteID, attr: attr, x: x, offset: spriteTableOffset)
-//            spriteEnabled[spriteIndex] = true
-            let sprite = buildSprite(spriteId: spriteID, offset: spriteTableOffset)
-            let spriteWithAttribute = SpriteWithAttribute(sprite: sprite, x: x, y: y, attr: attr, spriteId: spriteID)
-            sprites.append(spriteWithAttribute)
+            sprites[spriteIndex].x = x
+            sprites[spriteIndex].attr = attr
+            sprites[spriteIndex].spriteID = spriteID
+            updateSprite(spriteWithAttribute: &sprites[spriteIndex], spriteID: spriteID, attr: attr, x: x, offset: spriteTableOffset)
         }
     }
 
-    func updateSprite(spriteWithAttribute: SpriteWithAttribute, spriteID: Byte, attr: Byte, x: Byte, offset: Word) {
-        var sprite = spriteWithAttribute.sprite
+    //
+    //  To change value of sprite (array) in SpriteWithAttribute, need to call by reference using inout
+    //  It also be written as spriteWithAttribute.sprite[index], not use following
+    //  let spriteArray = spriteWithAttribute.sprite
+    //  spriteArray[index] = 10
+    //
+    func updateSprite(spriteWithAttribute: inout SpriteWithAttribute, spriteID: Byte, attr: Byte, x: Byte, offset: Word) {
+        for i in 0..<spriteWithAttribute.sprite.count {
+            spriteWithAttribute.sprite[i] = 0x00
+        }
+        
         for i in 0..<16 {
             for j in 0..<8 {
                 let addr = Word(spriteID) * 16 + Word(i) + offset
                 let ram = readCharacterRAM(addr)
                 if (ram & 0x80 >> j) != 0 {
-                    sprite[(i % 8) * 8 + j] += 0x01 << (i / 8)
+                    spriteWithAttribute.sprite[(i % 8) * 8 + j] += 0x01 << (i / 8)
                 }
             }
         }

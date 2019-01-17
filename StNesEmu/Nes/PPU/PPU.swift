@@ -17,10 +17,10 @@ class PPU: NSObject {
     
     struct SpriteWithAttribute {
         var sprite: Sprite
-        let x: Byte
-        let y: Byte
-        let attr: Byte
-        let spriteId: Byte
+        var x: Byte
+        var y: Byte
+        var attr: Byte
+        var spriteID: Byte
     }
     
     struct Tile {
@@ -34,7 +34,6 @@ class PPU: NSObject {
         let palette: Palette.PaletteRAM
         let background: [Tile]?
         let sprites: [SpriteWithAttribute]?
-        let spriteEnabled: [Bool]
     }
     
     let SPRITE_NUMBER = 0x0100
@@ -52,7 +51,6 @@ class PPU: NSObject {
     var spriteRAM = RAM(memory: [Byte](repeating: 0xFF, count: 0x0100))
     var background: [Tile] = [Tile]()
     var sprites = [SpriteWithAttribute]()
-    var spriteEnabled = [Bool](repeating: false, count: 64)
     var palette = Palette()
     var scrollX: Byte = 0
     var scrollY: Byte = 0
@@ -140,7 +138,7 @@ class PPU: NSObject {
         
         for _ in 0..<SPRITE_NUMBER / 4 {
             let sprite = [Byte](repeating: 0x00, count: 64)
-            let spriteWithAttribute = SpriteWithAttribute(sprite: sprite, x: 0xFF, y: 0xFF, attr: 0xFF, spriteId: 0xFF)
+            let spriteWithAttribute = SpriteWithAttribute(sprite: sprite, x: 0xFF, y: 0xFF, attr: 0xFF, spriteID: 0xFF)
             sprites.append(spriteWithAttribute)
         }
         
@@ -184,10 +182,6 @@ class PPU: NSObject {
         self.cycle += cycle
         if line == 0 {
             background.removeAll()
-            sprites.removeAll()
-//            for i in 0..<64 {
-//                spriteEnabled[i] = false
-//            }
             buildSprites()
         }
         
@@ -229,8 +223,7 @@ class PPU: NSObject {
                 interrupts.deassertNMI()
                 return RenderingData(palette: getPalette(),
                                      background: isBackgroundEnable ? background : nil,
-                                     sprites: isSpriteEnable ? sprites : nil,
-                                     spriteEnabled: spriteEnabled)
+                                     sprites: isSpriteEnable ? sprites : nil)
             }
         }
         
