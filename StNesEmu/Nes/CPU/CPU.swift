@@ -47,6 +47,13 @@ class CPU: NSObject, Read, Write {
     
     var bus: CPU_BUS
     var interrupts: Interrupts
+
+    // Decoded opcode properties, cached after first use. Looking up a
+    // [String: Any] dictionary and casting on every instruction was a
+    // large part of the per-frame cost.
+    private var opcodeProps: [(String, AddressingMode, Int)?] =
+        [(String, AddressingMode, Int)?](repeating: nil, count: 256)
+    private var opcodeKnown: [Bool] = [Bool](repeating: false, count: 256)
     
     init(bus: CPU_BUS, interrupts: Interrupts) {
         self.bus = bus
@@ -178,28 +185,53 @@ class CPU: NSObject, Read, Write {
     //
     @discardableResult
     func run(_ debug: Bool=false) -> Int {
+        // Interrupt entry takes 7 cycles on hardware; not counting it gave
+        // the CPU free time every frame.
+        var interruptCycle = 0
         if interrupts.isNMIAssert() {
             processNMI()
+            interruptCycle += 7
         }
-        
-        if interrupts.isIRQAssert() {
+
+        if interrupts.isIRQAssert() && !P[F.INTERRUPT] {
             processIRQ()
+            interruptCycle += 7
         }
-        
+
         let pc = PC
         let code: Byte = fetch(PC)
-        if let opcode = OpCode.opcodeTable[code] {
-            if let (baseName, mode, cycle) = getOpcodeProp(opcode) {
-                let (addrOrData, additionalCycle) = getAddrOrDataWithAdditionalCycle(mode)
-                if debug {
-                    storeStepInfo(opcode: code, mode: mode, pc: pc)
-                }
-                execInstruction(baseName, addrOrData, mode)
-                return cycle + additionalCycle + (hasBranched ? 1 : 0)
+        if !opcodeKnown[Int(code)] {
+            opcodeKnown[Int(code)] = true
+            if let opcode = OpCode.opcodeTable[code] {
+                opcodeProps[Int(code)] = getOpcodeProp(opcode)
             }
         }
-        
-        return 1
+        if let (baseName, mode, cycle) = opcodeProps[Int(code)] {
+            let (addrOrData, additionalCycle) = getAddrOrDataWithAdditionalCycle(mode)
+            if debug {
+                storeStepInfo(opcode: code, mode: mode, pc: pc)
+            }
+            execInstruction(baseName, addrOrData, mode)
+            // Page-cross extra cycles apply to loads only. Stores and
+            // read-modify-write instructions already include them in their
+            // base cycle count, and (indirect,X) never has one. Charging
+            // them anyway inflated the CPU time per frame.
+            var extra = additionalCycle
+            switch mode {
+            case .preIndexedIndirect:
+                extra = 0
+            case .absoluteX, .absoluteY, .postIndexedIndirect:
+                let fixedCycle: Set<String> = ["STA", "STX", "STY", "ASL", "LSR",
+                                               "ROL", "ROR", "INC", "DEC", "DCP",
+                                               "ISB", "SLO", "RLA", "SRE", "RRA"]
+                if fixedCycle.contains(baseName) { extra = 0 }
+            default:
+                break
+            }
+            return cycle + extra + (hasBranched ? 1 : 0) + interruptCycle
+        }
+
+        return 1 + interruptCycle
     }
     
     func getOpcodeProp(_ opcode: Dictionary<String, Any>) -> (String, AddressingMode, Int)? {

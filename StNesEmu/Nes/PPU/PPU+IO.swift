@@ -31,6 +31,7 @@ extension PPU {
     
     func writeCharacterRAM(_ addr: Word, _ data: Byte) {
         bus.write(addr, data)
+        chrVersion += 1
     }
 
     //
@@ -38,18 +39,21 @@ extension PPU {
     //
     func readVRam() -> Byte {
         let buf = vRAMReadBuf
+        if vRAMAddr >= 0x3F00 {
+            // Palette reads return immediately (no buffer delay); the
+            // buffer is filled with the nametable byte "underneath".
+            let paletteIndex = palette.getPaletteAddr(Byte(vRAMAddr & 0xFF))
+            let value = palette.read()[Int(paletteIndex)]
+            vRAMReadBuf = vRAM.read(mirrorDownSpriteAddr(0x0F00 + (vRAMAddr & 0xFF)))
+            vRAMAddr += Word(vRAMOffset)
+            return value
+        }
         if vRAMAddr >= 0x2000 {
-            let addr = calcVRAMAddr()
-            vRAMAddr += Word(vRAMOffset)
-            if addr >= 0x3F00 {
-                return vRAM.read(addr)
-            }
-            vRAMReadBuf = vRAM.read(addr)
-        }
-        else {
+            vRAMReadBuf = vRAM.read(calcVRAMAddr())
+        } else {
             vRAMReadBuf = readCharacterRAM(vRAMAddr)
-            vRAMAddr += Word(vRAMOffset)
         }
+        vRAMAddr += Word(vRAMOffset)
         return buf
     }
 
@@ -59,7 +63,7 @@ extension PPU {
     func read(_ addr: Word) -> Byte {
         switch 0x2000 + addr {
         case .ppuStatus:
-            isHorizontalScroll = true
+            writeToggle = false
             let data = registers[Int(addr)]
             clearVBlank()
             return data
@@ -74,6 +78,18 @@ extension PPU {
     
     func write(_ addr: Word, _ data: Byte) {
         switch 0x2000 + addr {
+        case .ppuCtrl:
+            let wasEnabled = registers[Int(addr)][7]
+            registers[Int(addr)] = data
+            nameTableId = data & 0x03
+            // Enabling NMI (0->1) while the VBlank flag is already set
+            // asserts NMI immediately on hardware. Rewriting the same
+            // enabled value must not retrigger it.
+            if !wasEnabled && data[7] && isVBlank() {
+                interrupts.assertNMI()
+            } else if !data[7] {
+                interrupts.deassertNMI()
+            }
         case .oamAddress:
             writeSpriteRAMAddr(data)
         case .oamData:
@@ -105,40 +121,43 @@ extension PPU {
     //  Scroll data
     //
     func writeScrollData(_ data: Byte) {
-        if isHorizontalScroll {
-            isHorizontalScroll = false
+        if !writeToggle {
             scrollX = data
-        }
-        else {
+        } else {
             scrollY = data
-            isHorizontalScroll = true
         }
+        writeToggle = !writeToggle
     }
 
     //
     //  VRAM
     //
     func writeVRAMAddr(_ data: Byte) {
-        if isLowerVRAMAddr {
-            vRAMAddr += Word(data)
-            isLowerVRAMAddr = false
-            isValidVRAMAddr = true
-        }
-        else {
-            vRAMAddr = Word(data) << 8
-            isLowerVRAMAddr = true
+        if !writeToggle {
+            vRAMAddr = (Word(data & 0x3F) << 8) | (vRAMAddr & 0x00FF)
             isValidVRAMAddr = false
+        } else {
+            vRAMAddr = (vRAMAddr & 0xFF00) | Word(data)
+            isValidVRAMAddr = true
+            // Second $2006 write copies t to v: the address bits become
+            // the rendering nametable / coarse scroll selection.
+            nameTableId = Byte((vRAMAddr >> 10) & 0x03)
+            scrollX = Byte((vRAMAddr & 0x1F) * 8)
+            scrollY = Byte(((vRAMAddr >> 5) & 0x1F) * 8 + ((vRAMAddr >> 12) & 0x07))
         }
+        writeToggle = !writeToggle
     }
     
+    // Nametable offset into VRAM, with mirroring applied. Writes used to
+    // skip mirroring while reads applied it, so the two disagreed.
     func calcVRAMAddr() -> Word {
+        let offset: Word
         if vRAMAddr >= 0x3000 && vRAMAddr < 0x3F00 {
-            vRAMAddr -= 0x3000
-            return vRAMAddr
+            offset = vRAMAddr - 0x3000    // $3000-$3EFF mirrors $2000-$2EFF
+        } else {
+            offset = vRAMAddr - 0x2000
         }
-        else {
-            return vRAMAddr - 0x2000
-        }
+        return mirrorDownSpriteAddr(offset)
     }
 
     func writeVRAMData(_ data: Byte) {

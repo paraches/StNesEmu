@@ -11,17 +11,20 @@ import Foundation
 class CPU_BUS: NSObject, Read, Write {
     var programROM: ROM     // Program ROM from Cartridge
     var ram: RAM            // Work RAM 2K
+    var prgRam: RAM         // PRG RAM 8K at $6000-$7FFF (test ROMs report here)
     var ppu: PPU
     var dma: DMA
     var keyPad: KeyPad
-    
-    init(ram: RAM, programROM: ROM, ppu: PPU, dma: DMA, keyPad: KeyPad) {
+
+    init(ram: RAM, programROM: ROM, ppu: PPU, dma: DMA, keyPad: KeyPad,
+         prgRam: RAM = RAM(memory: [UInt8](repeating: 0x00, count: 0x2000))) {
         self.programROM = programROM
         self.ram = ram
+        self.prgRam = prgRam
         self.ppu = ppu
         self.dma = dma
         self.keyPad = keyPad
-        
+
         super.init()
     }
     
@@ -39,6 +42,9 @@ class CPU_BUS: NSObject, Read, Write {
         else if address == 0x4016 {     // KeyPad
             let val: Byte = keyPad.read() ? 1 : 0
             return val
+        }
+        else if address >= 0x6000 && address < 0x8000 {
+            return prgRam.read(address - 0x6000)
         }
         else if address >= 0xC000 {
             if programROM.size() <= 0x4000 {            // Cartridge size 16K
@@ -91,6 +97,9 @@ class CPU_BUS: NSObject, Read, Write {
         }
         else if address == 0x4016 {
             keyPad.write(data)
+        }
+        else if address >= 0x6000 && address < 0x8000 {
+            prgRam.write(address - 0x6000, data)
         }
         else {
             if let ram = programROM as? RAM {

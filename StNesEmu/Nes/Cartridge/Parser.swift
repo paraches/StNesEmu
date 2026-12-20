@@ -25,7 +25,7 @@ class Parser {
         
         let programRomPages = Int(data[0x0004])
         let characterRomPages = Int(data[0x0005])
-        let isHorizontalMirror = data[0x0006][0]    // Bit 0
+        let isHorizontalMirror = !data[0x0006][0]    // Bit 0: 0=horizontal mirroring, 1=vertical mirroring
 
         let mapper: UInt8 = ((data[0x0006] & 0xF0) >> 4) | (data[0x0007] & 0xF0)
         guard mapper == 0 || mapper == 2 else { return nil }

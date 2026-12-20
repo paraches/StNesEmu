@@ -138,8 +138,10 @@ class PPUTest: XCTestCase {
         guard let cpu = cpu, let ppu = ppu else { return }
 
         cpu.write(.ppuScroll, Byte(0x7D))
-        
-        XCTAssertFalse(ppu.isLowerVRAMAddr)
+
+        // $2005/$2006 share one write toggle: after the first $2005
+        // write the latch is in the second-write state.
+        XCTAssertTrue(ppu.isLowerVRAMAddr)
         XCTAssertFalse(ppu.isValidVRAMAddr)
         
         cpu.write(.ppuScroll, Byte(0x5E))
@@ -229,5 +231,93 @@ class PPUTest: XCTestCase {
             let cpuVal: Byte = cpu.read(Address(i))
             XCTAssertEqual(ppuVal, cpuVal)
         }
+    }
+
+    // Sprite 0 hit requires an opaque sprite pixel overlapping an opaque
+    // background pixel; a transparent sprite must not hit.
+    func testSprite0Hit() {
+        guard let ppu = ppu else { return }
+
+        // Tile 1 = solid in both pattern tables.
+        for base in [0x0000, 0x1000] {
+            for i in 0..<16 {
+                ppu.bus.characterRAM.write(Word(base + 16 + i), Byte(0xFF))
+            }
+        }
+        // Background row 3 (scanlines 24-31) filled with tile 1.
+        for i in 0..<32 {
+            ppu.vRAM.write(Word(96 + i), Byte(1))
+        }
+        ppu.registers[0] = 0x90    // bg pattern $1000, sprite pattern $0000
+        ppu.registers[1] = 0x1E    // bg + sprites on, left column shown
+        ppu.scrollX = 0
+        ppu.scrollY = 0
+
+        // Sprite 0: solid tile at (100, top=25).
+        ppu.spriteRAM.write(Word(0), Byte(24))
+        ppu.spriteRAM.write(Word(1), Byte(1))
+        ppu.spriteRAM.write(Word(2), Byte(0))
+        ppu.spriteRAM.write(Word(3), Byte(100))
+        ppu.clearSpriteHit()
+        ppu.line = 25
+        ppu.cycle = 0
+        _ = ppu.run(200)    // dot counter crosses x=100
+        XCTAssertTrue(ppu.registers[2][6])
+
+        // Transparent sprite tile: no hit.
+        ppu.spriteRAM.write(Word(1), Byte(0))
+        ppu.clearSpriteHit()
+        ppu.line = 25
+        ppu.cycle = 0
+        _ = ppu.run(341 * 8)
+        XCTAssertFalse(ppu.registers[2][6])
+    }
+
+    func testSpriteOverflow() {
+        guard let ppu = ppu else { return }
+        ppu.registers[1] = 0x1E
+        for i in 0..<9 {
+            ppu.spriteRAM.write(Word(i * 4), Byte(50))
+        }
+        ppu.registers[2][5] = false
+        ppu.line = 50
+        ppu.cycle = 0
+        _ = ppu.run(341)    // line 51 has 9 sprites (top = 51)
+        XCTAssertTrue(ppu.registers[2][5])
+    }
+
+    // This PPU is configured with vertical mirroring, so $2800 mirrors
+    // $2000.
+    // $2006 second write copies t to v: the VRAM address bits become
+    // the rendering nametable selection, overriding $2000's NT bits.
+    // SMB relies on this (UpdateScreen resets the address to $0000
+    // after writing ctrl with the playfield nametable selected).
+    func testVRAMAddrWriteResetsNameTableSelection() {
+        guard let ppu = ppu else { return }
+        let _: Byte = ppu.read(2)   // reset write toggle
+        ppu.write(0, 0x15)          // ctrl: NT1 + increment 32
+        XCTAssertEqual(ppu.nameTableId, 1)
+        ppu.write(6, 0x3F)          // VRAM addr $3F00
+        ppu.write(6, 0x00)
+        ppu.write(6, 0x00)          // then $0000
+        ppu.write(6, 0x00)
+        XCTAssertEqual(ppu.nameTableId, 0)
+        XCTAssertEqual(ppu.scrollX, 0)
+        XCTAssertEqual(ppu.scrollY, 0)
+    }
+
+    func testVerticalMirroring() {
+        guard let cpu = cpu, let ppu = ppu else { return }
+        let _: Byte = cpu.read(.ppuStatus)    // reset write toggle
+        cpu.write(.ppuAddress, Byte(0x20))
+        cpu.write(.ppuAddress, Byte(0x00))
+        cpu.write(.ppuData, Byte(0xAB))
+        XCTAssertEqual(ppu.vRAM.memory[0], 0xAB)
+
+        let _: Byte = cpu.read(.ppuStatus)
+        cpu.write(.ppuAddress, Byte(0x28))
+        cpu.write(.ppuAddress, Byte(0x00))
+        cpu.write(.ppuData, Byte(0xCD))
+        XCTAssertEqual(ppu.vRAM.memory[0], 0xCD)
     }
 }

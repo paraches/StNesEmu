@@ -19,6 +19,7 @@ class Nes: NSObject {
     
     private var loaded = false
     var running = false
+    private var totalCycles = 0
     
     fileprivate var displayLink: CVDisplayLink?
     
@@ -64,7 +65,7 @@ class Nes: NSObject {
         let ppuBus = PPU_BUS(characterRAM: characterMem)
         let interrupts = Interrupts()
         
-        self.ppu = PPU(bus: ppuBus, interrupts: interrupts, config: PPU.PPUConfig(isHorizontalMirror: false))
+        self.ppu = PPU(bus: ppuBus, interrupts: interrupts, config: PPU.PPUConfig(isHorizontalMirror: cartridge.isHorizontalMirror))
         guard let ppu = self.ppu else { return false }
         
         //
@@ -99,12 +100,22 @@ class Nes: NSObject {
     func frame() {
         guard let cpu = cpu, let dma = dma, let ppu = ppu else { return }
         while true {
-            var cycle = 0
             if dma.isProcessing {
+                // OAM DMA stalls the CPU for 513/514 cycles (parity is the
+                // CPU cycle count, not the PPU dot count). Advance the PPU
+                // for the stall before executing the next instruction, so
+                // that instruction observes the post-DMA PPU state.
                 dma.runDMA()
-                cycle = ppu.cycle % 2 == 0 ? 513 : 514
+                let stall = totalCycles % 2 == 0 ? 513 : 514
+                totalCycles += stall
+                if let renderingData = ppu.run(stall * 3) {
+                    renderer.render(renderingData)
+                    break
+                }
+                continue
             }
-            cycle += cpu.run()
+            let cycle = cpu.run()
+            totalCycles += cycle
             if let renderingData = ppu.run(cycle * 3) {
                 renderer.render(renderingData)
                 break

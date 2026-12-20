@@ -12,8 +12,10 @@ import Cocoa
 extension Int {
     static let keyboardA = 0
     static let keyboardS = 1
-    static let keyboardX = 6
-    static let keyboardZ = 7
+    // macOS virtual key codes: Z = 6, X = 7 (these were swapped,
+    // so X acted as the A button and Z as B).
+    static let keyboardZ = 6
+    static let keyboardX = 7
     static let keyboardLeft = 123
     static let keyboardRight = 124
     static let keyboardDown = 125
